@@ -83,24 +83,36 @@ steps:
 
 # 1️⃣2️⃣ Copy shared native sources into SampleApp node_modules
 - script: |
-    DEST="$(Build.SourcesDirectory)/examples/SampleApp/node_modules/stream-chat-react-native/android/src/main/java/com/streamchatreactnative/shared"
-    SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative/shared"
-    echo "=== Copying shared sources ==="
-    mkdir -p "$DEST"
-    cp -r "$SRC/." "$DEST/"
-    echo "=== Copied files ==="
-    ls -la "$DEST"
+    BASE_SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative"
+    BASE_DEST="$(Build.SourcesDirectory)/examples/SampleApp/node_modules/stream-chat-react-native/android/src/main/java/com/streamchatreactnative"
+
+    echo "=== Copying shared folder ==="
+    mkdir -p "$BASE_DEST/shared"
+    cp -r "$BASE_SRC/shared/." "$BASE_DEST/shared/"
+
+    echo "=== Copying StreamShimmerViewManager ==="
+    cp "$BASE_SRC/StreamShimmerViewManager.kt" "$BASE_DEST/StreamShimmerViewManager.kt"
+
+    echo "=== Result ==="
+    ls -la "$BASE_DEST/"
+    ls -la "$BASE_DEST/shared/"
   displayName: Copy shared native sources (SampleApp)
 
 # 1️⃣3️⃣ Copy shared native sources into TypeScriptMessaging node_modules
 - script: |
-    DEST="$(Build.SourcesDirectory)/examples/TypeScriptMessaging/node_modules/stream-chat-react-native/android/src/main/java/com/streamchatreactnative/shared"
-    SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative/shared"
-    echo "=== Copying shared sources ==="
-    mkdir -p "$DEST"
-    cp -r "$SRC/." "$DEST/"
-    echo "=== Copied files ==="
-    ls -la "$DEST"
+    BASE_SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative"
+    BASE_DEST="$(Build.SourcesDirectory)/examples/TypeScriptMessaging/node_modules/stream-chat-react-native/android/src/main/java/com/streamchatreactnative"
+
+    echo "=== Copying shared folder ==="
+    mkdir -p "$BASE_DEST/shared"
+    cp -r "$BASE_SRC/shared/." "$BASE_DEST/shared/"
+
+    echo "=== Copying StreamShimmerViewManager ==="
+    cp "$BASE_SRC/StreamShimmerViewManager.kt" "$BASE_DEST/StreamShimmerViewManager.kt"
+
+    echo "=== Result ==="
+    ls -la "$BASE_DEST/"
+    ls -la "$BASE_DEST/shared/"
   displayName: Copy shared native sources (TypeScriptMessaging)
 
 # 1️⃣4️⃣ Force recreate Gradle wrapper for SampleApp (8.11.1)
