@@ -16,37 +16,40 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Debug - check package.json files
+# 3️⃣ Install root dependencies ignoring workspace errors
 - script: |
-    echo "=== ROOT package.json ==="
-    cat package.json
-    echo ""
-    echo "=== native-package package.json ==="
-    cat package/native-package/package.json
-    echo ""
-    echo "=== Does mime exist anywhere? ==="
-    find . -name "mime" -not -path "*/\.*" 2>/dev/null | head -20
+    yarn install --ignore-engines --network-timeout 300000 || true
+    echo "Root install done (errors ignored)"
   workingDirectory: '$(Build.SourcesDirectory)'
-  displayName: Debug package.json files
+  displayName: Install dependencies (root)
 
-# 4️⃣ Install with npm instead of yarn (bypasses yarn symlink issue)
+# 4️⃣ Manually fix broken mime symlink
 - script: |
-    echo "=== Installing root with npm ==="
-    npm install --legacy-peer-deps
+    echo "=== Fixing broken symlinks in native-package ==="
+    mkdir -p package/native-package/node_modules
+    cd package/native-package/node_modules
+    rm -f mime
+    # Install mime directly into native-package
+    cd $(Build.SourcesDirectory)
+    yarn add mime --ignore-engines 2>/dev/null || true
+    # Copy mime to native-package node_modules
+    cp -r node_modules/mime package/native-package/node_modules/mime 2>/dev/null || true
+    echo "=== mime status ==="
+    ls package/native-package/node_modules/mime 2>/dev/null || echo "mime still missing"
   workingDirectory: '$(Build.SourcesDirectory)'
-  displayName: Install dependencies with npm (root)
+  displayName: Fix mime symlink
 
-# 5️⃣ Install SampleApp with npm
+# 5️⃣ Install SampleApp dependencies
 - script: |
-    npm install --legacy-peer-deps
+    yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
-  displayName: Install dependencies with npm (SampleApp)
+  displayName: Install dependencies (SampleApp)
 
-# 6️⃣ Install TypeScriptMessaging with npm
+# 6️⃣ Install TypeScriptMessaging dependencies
 - script: |
-    npm install --legacy-peer-deps
+    yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
-  displayName: Install dependencies with npm (TypeScriptMessaging)
+  displayName: Install dependencies (TypeScriptMessaging)
 
 # 7️⃣ Verify node_modules
 - script: |
@@ -54,6 +57,8 @@ steps:
     ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
     echo "=== Root @react-native/gradle-plugin ==="
     ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in root"
+    echo "=== mime in native-package ==="
+    ls $(Build.SourcesDirectory)/package/native-package/node_modules/mime 2>/dev/null || echo "mime NOT FOUND"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Verify node_modules
 
