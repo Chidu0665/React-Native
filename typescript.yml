@@ -98,7 +98,6 @@ jobs:
     displayName: Install NDK (TypeScriptMessaging)
 
   - script: |
-      echo "=== Patching app/build.gradle with CMake 3.22.1 ==="
       python3 -c "
       import re
       content = open('app/build.gradle').read()
@@ -122,15 +121,16 @@ jobs:
       curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
       chmod +x gradlew
       curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-      cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
-distributionBase=GRADLE_USER_HOME
-distributionPath=wrapper/dists
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip
-zipStoreBase=GRADLE_USER_HOME
-zipStorePath=wrapper/dists
-EOF
-      echo "=== gradle-wrapper.properties ==="
-      cat gradle/wrapper/gradle-wrapper.properties
+      python3 -c "
+      props = 'distributionBase=GRADLE_USER_HOME\n'
+      props += 'distributionPath=wrapper/dists\n'
+      props += 'distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\n'
+      props += 'zipStoreBase=GRADLE_USER_HOME\n'
+      props += 'zipStorePath=wrapper/dists\n'
+      open('gradle/wrapper/gradle-wrapper.properties', 'w').write(props)
+      print('gradle-wrapper.properties created:')
+      print(open('gradle/wrapper/gradle-wrapper.properties').read())
+      "
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
     displayName: Create Gradle wrapper (TypeScriptMessaging)
 
