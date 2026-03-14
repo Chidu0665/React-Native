@@ -22,30 +22,51 @@ steps:
 
 # 4️⃣ Patch native-package build.gradle
 - script: |
-    cat build.gradle | head -20
     python3 -c "
-    import re
     content = open('build.gradle').read()
-    patched = re.sub(r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]', 'def kotlinVersion = \"1.9.0\"', content)
+    print('BEFORE:', repr(content[:300]))
+    import re
+    patched = re.sub(
+        r'def kotlinVersion\s*=\s*[\s\S]+?(?=buildscript)',
+        'def kotlinVersion = \"1.9.0\"\n\n',
+        content
+    )
+    print('AFTER:', repr(patched[:300]))
     open('build.gradle', 'w').write(patched)
-    print('AFTER PATCH:')
-    print(chr(10).join(patched.splitlines()[:20]))
     "
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Patch kotlinVersion (native-package)
 
+# 4b️⃣ DEBUG - show exact file content after patch
+- script: |
+    echo "=== EXACT CONTENT OF build.gradle lines 1-15 ==="
+    awk 'NR<=15 {print NR": "$0}' build.gradle
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
+  displayName: DEBUG show build.gradle after patch (native-package)
+
 # 5️⃣ Patch expo-package build.gradle
 - script: |
     python3 -c "
-    import re
     content = open('build.gradle').read()
-    patched = re.sub(r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]', 'def kotlinVersion = \"1.9.0\"', content)
+    print('BEFORE:', repr(content[:300]))
+    import re
+    patched = re.sub(
+        r'def kotlinVersion\s*=\s*[\s\S]+?(?=buildscript)',
+        'def kotlinVersion = \"1.9.0\"\n\n',
+        content
+    )
+    print('AFTER:', repr(patched[:300]))
     open('build.gradle', 'w').write(patched)
-    print('AFTER PATCH:')
-    print(chr(10).join(patched.splitlines()[:20]))
     "
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Patch kotlinVersion (expo-package)
+
+# 5b️⃣ DEBUG - show exact file content after patch
+- script: |
+    echo "=== EXACT CONTENT OF build.gradle lines 1-15 ==="
+    awk 'NR<=15 {print NR": "$0}' build.gradle
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: DEBUG show build.gradle after patch (expo-package)
 
 # 6️⃣ Create Gradle wrapper for native-package
 - script: |
