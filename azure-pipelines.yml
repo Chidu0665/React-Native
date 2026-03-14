@@ -20,90 +20,64 @@ steps:
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Set Gradle properties for native-package
+# 4️⃣ Patch kotlinVersion in native-package build.gradle
 - script: |
-    cat > gradle.properties << EOF
-    ImageResizer_kotlinVersion=1.9.0
-    ImageResizer_minSdkVersion=21
-    ImageResizer_compileSdkVersion=34
-    ImageResizer_targetSdkVersion=34
-    EOF
-    echo "gradle.properties written:"
-    cat gradle.properties
+    sed -i '/def kotlinVersion/,/ImageResizer_kotlinVersion/c\def kotlinVersion = "1.9.0"' build.gradle
+    echo "--- head of build.gradle after patch ---"
+    head -20 build.gradle
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Set Gradle properties for native-package
+  displayName: Patch kotlinVersion (native-package)
 
-# 5️⃣ Set Gradle properties for expo-package
+# 5️⃣ Patch kotlinVersion in expo-package build.gradle
 - script: |
-    cat > gradle.properties << EOF
-    StreamChatExpo_kotlinVersion=1.9.0
-    StreamChatExpo_minSdkVersion=21
-    StreamChatExpo_compileSdkVersion=34
-    StreamChatExpo_targetSdkVersion=34
-    EOF
-    echo "gradle.properties written:"
-    cat gradle.properties
+    sed -i '/def kotlinVersion/,/StreamChatExpo_kotlinVersion/c\def kotlinVersion = "1.9.0"' build.gradle
+    echo "--- head of build.gradle after patch ---"
+    head -20 build.gradle
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
-  displayName: Set Gradle properties for expo-package
+  displayName: Patch kotlinVersion (expo-package)
 
 # 6️⃣ Ensure gradlew exists for native-package
 - script: |
     if [ ! -f "gradlew" ]; then
       echo "gradlew not found, generating wrapper..."
-      gradle wrapper --gradle-version=8.6 \
-        -PImageResizer_kotlinVersion=1.9.0 \
-        -PImageResizer_minSdkVersion=21 \
-        -PImageResizer_compileSdkVersion=34 \
-        -PImageResizer_targetSdkVersion=34
+      gradle wrapper --gradle-version=8.6
     else
       echo "gradlew found."
     fi
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Ensure Gradle wrapper exists for native-package
+  displayName: Ensure Gradle wrapper (native-package)
 
 # 7️⃣ Ensure gradlew exists for expo-package
 - script: |
     if [ ! -f "gradlew" ]; then
       echo "gradlew not found, generating wrapper..."
-      gradle wrapper --gradle-version=8.6 \
-        -PStreamChatExpo_kotlinVersion=1.9.0 \
-        -PStreamChatExpo_minSdkVersion=21 \
-        -PStreamChatExpo_compileSdkVersion=34 \
-        -PStreamChatExpo_targetSdkVersion=34
+      gradle wrapper --gradle-version=8.6
     else
       echo "gradlew found."
     fi
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
-  displayName: Ensure Gradle wrapper exists for expo-package
+  displayName: Ensure Gradle wrapper (expo-package)
 
 # 8️⃣ Build native-package
 - script: |
     chmod +x gradlew
-    ./gradlew assembleRelease \
-      -PImageResizer_kotlinVersion=1.9.0 \
-      -PImageResizer_minSdkVersion=21 \
-      -PImageResizer_compileSdkVersion=34 \
-      -PImageResizer_targetSdkVersion=34
+    ./gradlew assembleRelease
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Build Android (native-package)
 
 # 9️⃣ Build expo-package
 - script: |
     chmod +x gradlew
-    ./gradlew assembleRelease \
-      -PStreamChatExpo_kotlinVersion=1.9.0 \
-      -PStreamChatExpo_minSdkVersion=21 \
-      -PStreamChatExpo_compileSdkVersion=34 \
-      -PStreamChatExpo_targetSdkVersion=34
+    ./gradlew assembleRelease
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Build Android (expo-package)
 
-# 🔟 Verify build output for native-package
+# 🔟 Verify build output (native-package)
 - script: ls -l build/outputs/
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Verify build output (native-package)
 
-# 1️⃣1️⃣ Verify build output for expo-package
+# 1️⃣1️⃣ Verify build output (expo-package)
 - script: ls -l build/outputs/
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Verify build output (expo-package)
