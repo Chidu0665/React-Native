@@ -98,19 +98,33 @@ steps:
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Create Gradle wrapper (expo-package)
 
-# 8️⃣ Build native-package
+# 8️⃣ Debug and Build native-package
 - script: |
+    echo "=== PWD ==="
+    pwd
+    echo "=== ALL build.gradle files in repo ==="
+    find $(Build.SourcesDirectory) -name "build.gradle" | head -20
+    echo "=== CONTENT of ./build.gradle lines 1-15 ==="
+    awk 'NR<=15 {print NR": "$0}' build.gradle
+    echo "=== Starting build ==="
     chmod +x gradlew
-    ./gradlew assembleRelease
+    ./gradlew assembleRelease --stacktrace 2>&1 | head -100
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Build Android (native-package)
+  displayName: Debug and Build (native-package)
 
-# 9️⃣ Build expo-package
+# 9️⃣ Debug and Build expo-package
 - script: |
+    echo "=== PWD ==="
+    pwd
+    echo "=== ALL build.gradle files in repo ==="
+    find $(Build.SourcesDirectory) -name "build.gradle" | head -20
+    echo "=== CONTENT of ./build.gradle lines 1-15 ==="
+    awk 'NR<=15 {print NR": "$0}' build.gradle
+    echo "=== Starting build ==="
     chmod +x gradlew
-    ./gradlew assembleRelease
+    ./gradlew assembleRelease --stacktrace 2>&1 | head -100
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
-  displayName: Build Android (expo-package)
+  displayName: Debug and Build (expo-package)
 
 # 🔟 Verify build output (native-package)
 - script: ls -l build/outputs/
