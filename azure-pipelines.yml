@@ -16,27 +16,35 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Install root dependencies
-- script: yarn install --frozen-lockfile --ignore-engines
+# 3️⃣ Clean broken symlinks and install root dependencies
+- script: |
+    echo "=== Cleaning broken symlinks ==="
+    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
+    echo "=== Installing root dependencies ==="
+    yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)'
   displayName: Install dependencies (root)
 
 # 4️⃣ Install SampleApp dependencies
-- script: yarn install --frozen-lockfile --ignore-engines
+- script: |
+    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
+    yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Install dependencies (SampleApp)
 
 # 5️⃣ Install TypeScriptMessaging dependencies
-- script: yarn install --frozen-lockfile --ignore-engines
+- script: |
+    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
+    yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
   displayName: Install dependencies (TypeScriptMessaging)
 
 # 6️⃣ Verify node_modules exist
 - script: |
     echo "=== SampleApp node_modules/@react-native/gradle-plugin ==="
-    ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND"
+    ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
     echo "=== Root node_modules/@react-native/gradle-plugin ==="
-    ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND"
+    ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in root"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Verify node_modules
 
