@@ -3,7 +3,6 @@ pr: none
 
 jobs:
 
-# ─── Job: TypeScriptMessaging ─────────────────────────────────
 - job: BuildTypeScriptMessaging
   timeoutInMinutes: 120
   pool:
@@ -89,13 +88,13 @@ jobs:
     displayName: Copy shared native sources (TypeScriptMessaging)
 
   - script: |
-      echo "=== Installing NDK 26.1.10909125 ==="
-      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
+      echo "=== Installing NDK 25.1.8937393 ==="
+      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;25.1.8937393"
       echo "=== Available NDKs ==="
       ls $ANDROID_SDK_ROOT/ndk/
       echo "=== Available CMake ==="
       ls $ANDROID_SDK_ROOT/cmake/
-    displayName: Install NDK (TypeScriptMessaging)
+    displayName: Install NDK 25 (TypeScriptMessaging)
 
   - script: |
       python3 -c "
@@ -103,16 +102,16 @@ jobs:
       content = open('app/build.gradle').read()
       content = re.sub(r'\s*externalNativeBuild \{\s*cmake \{\s*version [^\}]*\}\s*\}', '', content)
       patched = content.replace(
-          'defaultConfig {',
-          'defaultConfig {\n        externalNativeBuild {\n            cmake {\n                version \"3.22.1\"\n            }\n        }'
+          'ndkVersion rootProject.ext.ndkVersion',
+          'ndkVersion \"25.1.8937393\"'
       )
       open('app/build.gradle', 'w').write(patched)
-      print('Patched successfully. defaultConfig block:')
-      idx = patched.find('defaultConfig {')
+      print('Patched successfully:')
+      idx = patched.find('android {')
       print(patched[idx:idx+300])
       "
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
-    displayName: Patch CMake version in app/build.gradle
+    displayName: Patch NDK version in app/build.gradle
 
   - script: |
       rm -f gradlew
@@ -146,8 +145,7 @@ jobs:
         -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
         -Dorg.gradle.caching=true \
         -Dorg.gradle.workers.max=2 \
-        -PreactNativeArchitectures=arm64-v8a \
-        -DANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125
+        -PreactNativeArchitectures=arm64-v8a
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
     displayName: Build APK (TypeScriptMessaging)
     timeoutInMinutes: 90
