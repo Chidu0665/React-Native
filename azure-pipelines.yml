@@ -20,33 +20,82 @@ steps:
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Ensure gradlew exists (generate if missing)
+# 4️⃣ Set Gradle properties for native-package
+- script: |
+    echo "ImageResizer_kotlinVersion=1.9.0" >> gradle.properties
+    echo "ImageResizer_minSdkVersion=21" >> gradle.properties
+    echo "ImageResizer_compileSdkVersion=34" >> gradle.properties
+    echo "ImageResizer_targetSdkVersion=34" >> gradle.properties
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
+  displayName: Set Gradle properties for native-package
+
+# 5️⃣ Set Gradle properties for expo-package
+- script: |
+    echo "StreamChatExpo_kotlinVersion=1.9.0" >> gradle.properties
+    echo "StreamChatExpo_minSdkVersion=21" >> gradle.properties
+    echo "StreamChatExpo_compileSdkVersion=34" >> gradle.properties
+    echo "StreamChatExpo_targetSdkVersion=34" >> gradle.properties
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Set Gradle properties for expo-package
+
+# 6️⃣ Ensure gradlew exists for native-package
 - script: |
     if [ ! -f "gradlew" ]; then
       echo "gradlew not found, generating wrapper..."
-      gradle wrapper
+      gradle wrapper --gradle-version=8.6
     else
       echo "gradlew found."
     fi
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Ensure Gradle wrapper exists
+  displayName: Ensure Gradle wrapper exists for native-package
 
-# 5️⃣ Build Android APK using Gradle
+# 7️⃣ Ensure gradlew exists for expo-package
+- script: |
+    if [ ! -f "gradlew" ]; then
+      echo "gradlew not found, generating wrapper..."
+      gradle wrapper --gradle-version=8.6
+    else
+      echo "gradlew found."
+    fi
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Ensure Gradle wrapper exists for expo-package
+
+# 8️⃣ Build Android APK for native-package
 - script: |
     chmod +x gradlew
     ./gradlew assembleRelease
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Build Android APK
+  displayName: Build Android APK (native-package)
 
-# 6️⃣ Verify APK exists
+# 9️⃣ Build Android APK for expo-package
+- script: |
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Build Android APK (expo-package)
+
+# 🔟 Verify APK exists for native-package
 - script: ls -l app/build/outputs/apk/release
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Verify APK exists
+  displayName: Verify APK (native-package)
 
-# 7️⃣ Publish APK artifact
+# 1️⃣1️⃣ Verify APK exists for expo-package
+- script: ls -l app/build/outputs/apk/release
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Verify APK (expo-package)
+
+# 1️⃣2️⃣ Publish native-package APK artifact
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: '$(Build.SourcesDirectory)/package/native-package/android/app/build/outputs/apk/release'
-    ArtifactName: 'android-apk'
+    ArtifactName: 'android-apk-native'
     publishLocation: 'Container'
-  displayName: Publish APK
+  displayName: Publish APK (native-package)
+
+# 1️⃣3️⃣ Publish expo-package APK artifact
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: '$(Build.SourcesDirectory)/package/expo-package/android/app/build/outputs/apk/release'
+    ArtifactName: 'android-apk-expo'
+    publishLocation: 'Container'
+  displayName: Publish APK (expo-package)
