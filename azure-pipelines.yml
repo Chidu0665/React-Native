@@ -24,79 +24,77 @@ steps:
 - script: |
     python3 -c "
     content = open('build.gradle').read()
-    print('BEFORE:', repr(content[:300]))
-    import re
-    patched = re.sub(
-        r'def kotlinVersion\s*=\s*[\s\S]+?(?=buildscript)',
-        'def kotlinVersion = \"1.9.0\"\n\n',
-        content
-    )
-    print('AFTER:', repr(patched[:300]))
-    open('build.gradle', 'w').write(patched)
+    lines = content.splitlines()
+    new_lines = []
+    skip = False
+    for line in lines:
+        if line.strip().startswith('def kotlinVersion'):
+            new_lines.append('def kotlinVersion = \"1.9.0\"')
+            skip = True
+        elif skip and line.strip().startswith('buildscript'):
+            skip = False
+            new_lines.append(line)
+        elif not skip:
+            new_lines.append(line)
+    result = '\n'.join(new_lines)
+    open('build.gradle', 'w').write(result)
+    print('Done. First 20 lines:')
+    for i, l in enumerate(result.splitlines()[:20], 1):
+        print(str(i) + ': ' + l)
     "
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Patch kotlinVersion (native-package)
-
-# 4b️⃣ DEBUG - show exact file content after patch
-- script: |
-    echo "=== EXACT CONTENT OF build.gradle lines 1-15 ==="
-    awk 'NR<=15 {print NR": "$0}' build.gradle
-  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: DEBUG show build.gradle after patch (native-package)
 
 # 5️⃣ Patch expo-package build.gradle
 - script: |
     python3 -c "
     content = open('build.gradle').read()
-    print('BEFORE:', repr(content[:300]))
-    import re
-    patched = re.sub(
-        r'def kotlinVersion\s*=\s*[\s\S]+?(?=buildscript)',
-        'def kotlinVersion = \"1.9.0\"\n\n',
-        content
-    )
-    print('AFTER:', repr(patched[:300]))
-    open('build.gradle', 'w').write(patched)
+    lines = content.splitlines()
+    new_lines = []
+    skip = False
+    for line in lines:
+        if line.strip().startswith('def kotlinVersion'):
+            new_lines.append('def kotlinVersion = \"1.9.0\"')
+            skip = True
+        elif skip and line.strip().startswith('buildscript'):
+            skip = False
+            new_lines.append(line)
+        elif not skip:
+            new_lines.append(line)
+    result = '\n'.join(new_lines)
+    open('build.gradle', 'w').write(result)
+    print('Done. First 20 lines:')
+    for i, l in enumerate(result.splitlines()[:20], 1):
+        print(str(i) + ': ' + l)
     "
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Patch kotlinVersion (expo-package)
 
-# 5b️⃣ DEBUG - show exact file content after patch
+# 6️⃣ Force recreate Gradle wrapper for native-package
 - script: |
-    echo "=== EXACT CONTENT OF build.gradle lines 1-15 ==="
-    awk 'NR<=15 {print NR": "$0}' build.gradle
-  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
-  displayName: DEBUG show build.gradle after patch (expo-package)
-
-# 6️⃣ Create Gradle wrapper for native-package
-- script: |
-    if [ ! -f "gradlew" ]; then
-      mkdir -p gradle/wrapper
-      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
-      chmod +x gradlew
-      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-      printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-      echo "Wrapper created:"
-      ls -la gradlew gradle/wrapper/
-    else
-      echo "gradlew already exists"
-    fi
+    rm -f gradlew
+    rm -rf gradle/wrapper
+    mkdir -p gradle/wrapper
+    curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
+    chmod +x gradlew
+    curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+    echo "Wrapper created:"
+    ls -la gradlew gradle/wrapper/
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Create Gradle wrapper (native-package)
 
-# 7️⃣ Create Gradle wrapper for expo-package
+# 7️⃣ Force recreate Gradle wrapper for expo-package
 - script: |
-    if [ ! -f "gradlew" ]; then
-      mkdir -p gradle/wrapper
-      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
-      chmod +x gradlew
-      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-      printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-      echo "Wrapper created:"
-      ls -la gradlew gradle/wrapper/
-    else
-      echo "gradlew already exists"
-    fi
+    rm -f gradlew
+    rm -rf gradle/wrapper
+    mkdir -p gradle/wrapper
+    curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
+    chmod +x gradlew
+    curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+    echo "Wrapper created:"
+    ls -la gradlew gradle/wrapper/
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Create Gradle wrapper (expo-package)
 
