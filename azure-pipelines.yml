@@ -22,17 +22,42 @@ steps:
 
 # 4️⃣ Patch kotlinVersion in native-package build.gradle
 - script: |
-    sed -i '/def kotlinVersion/,/ImageResizer_kotlinVersion/c\def kotlinVersion = "1.9.0"' build.gradle
-    echo "--- head of build.gradle after patch ---"
-    head -20 build.gradle
+    python3 << 'EOF'
+    import re
+    with open('build.gradle', 'r') as f:
+        content = f.read()
+    # Replace the entire multi-line kotlinVersion block with a hardcoded value
+    patched = re.sub(
+        r'def kotlinVersion\s*=\s*\n\s*rootProject\.ext\.has\("kotlinVersion"\).*?\n\s*:.*?"[^"]*"\]',
+        'def kotlinVersion = "1.9.0"',
+        content,
+        flags=re.DOTALL
+    )
+    with open('build.gradle', 'w') as f:
+        f.write(patched)
+    print("Patched build.gradle:")
+    print('\n'.join(open('build.gradle').readlines()[:20]))
+    EOF
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Patch kotlinVersion (native-package)
 
 # 5️⃣ Patch kotlinVersion in expo-package build.gradle
 - script: |
-    sed -i '/def kotlinVersion/,/StreamChatExpo_kotlinVersion/c\def kotlinVersion = "1.9.0"' build.gradle
-    echo "--- head of build.gradle after patch ---"
-    head -20 build.gradle
+    python3 << 'EOF'
+    import re
+    with open('build.gradle', 'r') as f:
+        content = f.read()
+    patched = re.sub(
+        r'def kotlinVersion\s*=\s*\n\s*rootProject\.ext\.has\("kotlinVersion"\).*?\n\s*:.*?"[^"]*"\]',
+        'def kotlinVersion = "1.9.0"',
+        content,
+        flags=re.DOTALL
+    )
+    with open('build.gradle', 'w') as f:
+        f.write(patched)
+    print("Patched build.gradle:")
+    print('\n'.join(open('build.gradle').readlines()[:20]))
+    EOF
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Patch kotlinVersion (expo-package)
 
