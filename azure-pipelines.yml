@@ -16,34 +16,43 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Clean ALL node_modules before install
+# 3️⃣ Debug - check package.json files
 - script: |
-    echo "=== Cleaning all node_modules ==="
-    find . -name "node_modules" -type d -prune -exec rm -rf {} + 2>/dev/null || true
-    echo "=== Done cleaning ==="
+    echo "=== ROOT package.json ==="
+    cat package.json
+    echo ""
+    echo "=== native-package package.json ==="
+    cat package/native-package/package.json
+    echo ""
+    echo "=== Does mime exist anywhere? ==="
+    find . -name "mime" -not -path "*/\.*" 2>/dev/null | head -20
   workingDirectory: '$(Build.SourcesDirectory)'
-  displayName: Clean node_modules
+  displayName: Debug package.json files
 
-# 4️⃣ Install root dependencies
-- script: yarn install --ignore-engines --network-timeout 300000
+# 4️⃣ Install with npm instead of yarn (bypasses yarn symlink issue)
+- script: |
+    echo "=== Installing root with npm ==="
+    npm install --legacy-peer-deps
   workingDirectory: '$(Build.SourcesDirectory)'
-  displayName: Install dependencies (root)
+  displayName: Install dependencies with npm (root)
 
-# 5️⃣ Install SampleApp dependencies
-- script: yarn install --ignore-engines --network-timeout 300000
+# 5️⃣ Install SampleApp with npm
+- script: |
+    npm install --legacy-peer-deps
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
-  displayName: Install dependencies (SampleApp)
+  displayName: Install dependencies with npm (SampleApp)
 
-# 6️⃣ Install TypeScriptMessaging dependencies
-- script: yarn install --ignore-engines --network-timeout 300000
+# 6️⃣ Install TypeScriptMessaging with npm
+- script: |
+    npm install --legacy-peer-deps
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
-  displayName: Install dependencies (TypeScriptMessaging)
+  displayName: Install dependencies with npm (TypeScriptMessaging)
 
 # 7️⃣ Verify node_modules
 - script: |
-    echo "=== SampleApp node_modules/@react-native/gradle-plugin ==="
+    echo "=== SampleApp @react-native/gradle-plugin ==="
     ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
-    echo "=== Root node_modules/@react-native/gradle-plugin ==="
+    echo "=== Root @react-native/gradle-plugin ==="
     ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in root"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Verify node_modules
