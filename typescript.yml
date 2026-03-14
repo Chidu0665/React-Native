@@ -3,7 +3,7 @@ pr: none
 
 jobs:
 
-# ─── Job 2: TypeScriptMessaging ─────────────────────────────────
+# ─── Job: TypeScriptMessaging ─────────────────────────────────
 - job: BuildTypeScriptMessaging
   timeoutInMinutes: 120
   pool:
@@ -122,4 +122,43 @@ jobs:
       curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
       chmod +x gradlew
       curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-      printf
+      cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
+distributionBase=GRADLE_USER_HOME
+distributionPath=wrapper/dists
+distributionUrl=https\://services.gradle.org/distributions/gradle-8.11.1-bin.zip
+zipStoreBase=GRADLE_USER_HOME
+zipStorePath=wrapper/dists
+EOF
+      echo "=== gradle-wrapper.properties ==="
+      cat gradle/wrapper/gradle-wrapper.properties
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Create Gradle wrapper (TypeScriptMessaging)
+
+  - script: |
+      echo "=== Disk space before build ==="
+      df -h /
+      chmod +x gradlew
+      ./gradlew assembleRelease \
+        --build-cache \
+        --parallel \
+        --daemon \
+        --no-configuration-cache \
+        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
+        -Dorg.gradle.caching=true \
+        -Dorg.gradle.workers.max=2 \
+        -PreactNativeArchitectures=arm64-v8a \
+        -DANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Build APK (TypeScriptMessaging)
+    timeoutInMinutes: 90
+
+  - script: find . -name "*.apk" 2>/dev/null || echo "No APK found"
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Verify APK (TypeScriptMessaging)
+
+  - task: PublishBuildArtifacts@1
+    inputs:
+      PathtoPublish: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android/app/build/outputs/apk'
+      ArtifactName: 'apk-typescriptmessaging'
+      publishLocation: 'Container'
+    displayName: Publish APK (TypeScriptMessaging)
