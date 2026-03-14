@@ -23,16 +23,10 @@ steps:
   workingDirectory: '$(Build.SourcesDirectory)'
   displayName: Install dependencies (root)
 
-# 4️⃣ Manually fix broken mime symlink
+# 4️⃣ Fix broken mime symlink
 - script: |
-    echo "=== Fixing broken symlinks in native-package ==="
     mkdir -p package/native-package/node_modules
-    cd package/native-package/node_modules
-    rm -f mime
-    # Install mime directly into native-package
-    cd $(Build.SourcesDirectory)
-    yarn add mime --ignore-engines 2>/dev/null || true
-    # Copy mime to native-package node_modules
+    rm -f package/native-package/node_modules/mime
     cp -r node_modules/mime package/native-package/node_modules/mime 2>/dev/null || true
     echo "=== mime status ==="
     ls package/native-package/node_modules/mime 2>/dev/null || echo "mime still missing"
@@ -40,14 +34,12 @@ steps:
   displayName: Fix mime symlink
 
 # 5️⃣ Install SampleApp dependencies
-- script: |
-    yarn install --ignore-engines --network-timeout 300000
+- script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Install dependencies (SampleApp)
 
 # 6️⃣ Install TypeScriptMessaging dependencies
-- script: |
-    yarn install --ignore-engines --network-timeout 300000
+- script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
   displayName: Install dependencies (TypeScriptMessaging)
 
@@ -57,12 +49,10 @@ steps:
     ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
     echo "=== Root @react-native/gradle-plugin ==="
     ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in root"
-    echo "=== mime in native-package ==="
-    ls $(Build.SourcesDirectory)/package/native-package/node_modules/mime 2>/dev/null || echo "mime NOT FOUND"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Verify node_modules
 
-# 8️⃣ Force recreate Gradle wrapper for SampleApp
+# 8️⃣ Force recreate Gradle wrapper for SampleApp (8.11.1)
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -70,13 +60,13 @@ steps:
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
     chmod +x gradlew
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-    echo "Wrapper created"
-    ls -la gradlew gradle/wrapper/
+    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+    echo "Wrapper created with Gradle 8.11.1"
+    cat gradle/wrapper/gradle-wrapper.properties
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Create Gradle wrapper (SampleApp)
 
-# 9️⃣ Force recreate Gradle wrapper for TypeScriptMessaging
+# 9️⃣ Force recreate Gradle wrapper for TypeScriptMessaging (8.11.1)
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -84,9 +74,9 @@ steps:
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
     chmod +x gradlew
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
-    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-    echo "Wrapper created"
-    ls -la gradlew gradle/wrapper/
+    printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+    echo "Wrapper created with Gradle 8.11.1"
+    cat gradle/wrapper/gradle-wrapper.properties
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Create Gradle wrapper (TypeScriptMessaging)
 
