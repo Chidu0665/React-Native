@@ -8,7 +8,7 @@ steps:
 
 - task: NodeTool@0
   inputs:
-    versionSpec: '18.x'
+    versionSpec: '22.x'
   displayName: Install Node.js
 
 - script: npm install -g yarn
@@ -33,4 +33,3 @@ steps:
   inputs:
     PathtoPublish: 'android/app/build/outputs/apk/release'
     ArtifactName: 'android-apk'
-  displayName: Publish APK
