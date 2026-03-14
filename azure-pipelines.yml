@@ -20,74 +20,42 @@ steps:
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Debug - print build.gradle to confirm patch
+# 4️⃣ Patch native-package build.gradle
 - script: |
-    echo "=== BEFORE PATCH ==="
     cat build.gradle | head -20
-    python3 << 'PYEOF'
-import re
-with open('build.gradle', 'r') as f:
-    content = f.read()
-print("Original first 200 chars:")
-print(repr(content[:200]))
-patched = re.sub(
-    r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]',
-    'def kotlinVersion = "1.9.0"',
-    content
-)
-print("Patched first 200 chars:")
-print(repr(patched[:200]))
-with open('build.gradle', 'w') as f:
-    f.write(patched)
-PYEOF
-    echo "=== AFTER PATCH ==="
-    cat build.gradle | head -20
+    python3 -c "
+    import re
+    content = open('build.gradle').read()
+    patched = re.sub(r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]', 'def kotlinVersion = \"1.9.0\"', content)
+    open('build.gradle', 'w').write(patched)
+    print('AFTER PATCH:')
+    print(chr(10).join(patched.splitlines()[:20]))
+    "
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
-  displayName: Patch and debug (native-package)
+  displayName: Patch kotlinVersion (native-package)
 
-# 5️⃣ Patch expo-package
+# 5️⃣ Patch expo-package build.gradle
 - script: |
-    python3 << 'PYEOF'
-import re
-with open('build.gradle', 'r') as f:
-    content = f.read()
-patched = re.sub(
-    r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]',
-    'def kotlinVersion = "1.9.0"',
-    content
-)
-with open('build.gradle', 'w') as f:
-    f.write(patched)
-print("Done. First 20 lines:")
-print('\n'.join(patched.splitlines()[:20]))
-PYEOF
+    python3 -c "
+    import re
+    content = open('build.gradle').read()
+    patched = re.sub(r'def kotlinVersion[\s\S]*?project\.properties\[.*?\]', 'def kotlinVersion = \"1.9.0\"', content)
+    open('build.gradle', 'w').write(patched)
+    print('AFTER PATCH:')
+    print(chr(10).join(patched.splitlines()[:20]))
+    "
   workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
   displayName: Patch kotlinVersion (expo-package)
 
-# 6️⃣ Create gradlew manually for native-package (no gradle wrapper needed)
+# 6️⃣ Create Gradle wrapper for native-package
 - script: |
     if [ ! -f "gradlew" ]; then
-      echo "Creating gradle wrapper files manually..."
       mkdir -p gradle/wrapper
-
-      # Download gradlew script directly
       curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
       chmod +x gradlew
-
-      # Create gradle-wrapper.properties
-      cat > gradle/wrapper/gradle-wrapper.properties << 'EOF'
-distributionBase=GRADLE_USER_HOME
-distributionPath=wrapper/dists
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.6-bin.zip
-zipStoreBase=GRADLE_USER_HOME
-zipStorePath=wrapper/dists
-EOF
-
-      # Download gradle-wrapper.jar
-      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar \
-        -o gradle/wrapper/gradle-wrapper.jar
-
-      echo "gradlew created successfully"
+      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+      printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+      echo "Wrapper created:"
       ls -la gradlew gradle/wrapper/
     else
       echo "gradlew already exists"
@@ -95,5 +63,58 @@ EOF
   workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Create Gradle wrapper (native-package)
 
-# 7️⃣ Create gradlew manually for expo-package
-- scrip
+# 7️⃣ Create Gradle wrapper for expo-package
+- script: |
+    if [ ! -f "gradlew" ]; then
+      mkdir -p gradle/wrapper
+      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradlew -o gradlew
+      chmod +x gradlew
+      curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
+      printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.6-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
+      echo "Wrapper created:"
+      ls -la gradlew gradle/wrapper/
+    else
+      echo "gradlew already exists"
+    fi
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Create Gradle wrapper (expo-package)
+
+# 8️⃣ Build native-package
+- script: |
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
+  displayName: Build Android (native-package)
+
+# 9️⃣ Build expo-package
+- script: |
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Build Android (expo-package)
+
+# 🔟 Verify build output (native-package)
+- script: ls -l build/outputs/
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
+  displayName: Verify build output (native-package)
+
+# 1️⃣1️⃣ Verify build output (expo-package)
+- script: ls -l build/outputs/
+  workingDirectory: '$(Build.SourcesDirectory)/package/expo-package/android'
+  displayName: Verify build output (expo-package)
+
+# 1️⃣2️⃣ Publish native-package artifact
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: '$(Build.SourcesDirectory)/package/native-package/android/build/outputs'
+    ArtifactName: 'android-native-package'
+    publishLocation: 'Container'
+  displayName: Publish artifact (native-package)
+
+# 1️⃣3️⃣ Publish expo-package artifact
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: '$(Build.SourcesDirectory)/package/expo-package/android/build/outputs'
+    ArtifactName: 'android-expo-package'
+    publishLocation: 'Container'
+  displayName: Publish artifact (expo-package)
