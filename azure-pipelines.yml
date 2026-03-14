@@ -1,0 +1,36 @@
+trigger: none
+pr: none
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+
+- task: NodeTool@0
+  inputs:
+    versionSpec: '18.x'
+  displayName: Install Node.js
+
+- script: npm install -g yarn
+  displayName: Install Yarn
+
+- script: yarn install
+  displayName: Install dependencies
+
+- script: yarn lint
+  displayName: Run Lint
+
+- script: yarn test
+  displayName: Run Tests
+
+- script: |
+    cd android
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  displayName: Build Android APK
+
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: 'android/app/build/outputs/apk/release'
+    ArtifactName: 'android-apk'
+  displayName: Publish APK
