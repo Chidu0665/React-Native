@@ -77,14 +77,35 @@ jobs:
     displayName: Install dependencies (TypeScriptMessaging)
 
   - script: |
-      echo "=== Installing missing react-native-teleport ==="
-      yarn add react-native-teleport --ignore-engines 2>/dev/null || true
-      echo "=== Checking root node_modules ==="
-      ls $(Build.SourcesDirectory)/node_modules/react-native-teleport 2>/dev/null || echo "NOT FOUND in root"
-      echo "=== Checking TypeScriptMessaging node_modules ==="
-      ls node_modules/react-native-teleport 2>/dev/null || echo "NOT FOUND in TypeScriptMessaging"
+      echo "=== Installing all peer dependencies ==="
+      yarn add \
+        react-native-teleport \
+        @shopify/flash-list \
+        @react-native-camera-roll/camera-roll \
+        @stream-io/flat-list-mvcp \
+        react-native-nitro-modules \
+        react-native-nitro-sound \
+        react-native-fast-image \
+        react-native-compressor \
+        react-native-keyboard-controller \
+        emoji-mart \
+        @emoji-mart/data \
+        --ignore-engines --network-timeout 300000 2>/dev/null || true
+      echo "=== Verifying installations ==="
+      for pkg in \
+        react-native-teleport \
+        @shopify/flash-list \
+        @react-native-camera-roll/camera-roll \
+        @stream-io/flat-list-mvcp \
+        react-native-nitro-modules \
+        react-native-nitro-sound \
+        react-native-keyboard-controller \
+        emoji-mart \
+        @emoji-mart/data; do
+        ls node_modules/$pkg > /dev/null 2>&1 && echo "$pkg OK" || echo "$pkg NOT FOUND"
+      done
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
-    displayName: Install missing react-native-teleport
+    displayName: Install all peer dependencies
 
   - script: |
       BASE_SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative"
