@@ -10,6 +10,20 @@ jobs:
     vmImage: 'ubuntu-latest'
   steps:
 
+  - script: |
+      echo "=== Disk space before cleanup ==="
+      df -h /
+      sudo rm -rf /usr/share/dotnet
+      sudo rm -rf /usr/local/lib/android/sdk/build-tools
+      sudo rm -rf /usr/local/lib/android/sdk/platforms
+      sudo rm -rf /opt/ghc
+      sudo rm -rf /usr/local/share/boost
+      sudo rm -rf "$AGENT_TOOLSDIRECTORY/Java_Temurin-Hotspot_jdk"
+      sudo apt-get clean
+      echo "=== Disk space after cleanup ==="
+      df -h /
+    displayName: Free up disk space
+
   - task: NodeTool@0
     inputs:
       versionSpec: '22.x'
@@ -107,6 +121,20 @@ jobs:
   pool:
     vmImage: 'ubuntu-latest'
   steps:
+
+  - script: |
+      echo "=== Disk space before cleanup ==="
+      df -h /
+      sudo rm -rf /usr/share/dotnet
+      sudo rm -rf /usr/local/lib/android/sdk/build-tools
+      sudo rm -rf /usr/local/lib/android/sdk/platforms
+      sudo rm -rf /opt/ghc
+      sudo rm -rf /usr/local/share/boost
+      sudo rm -rf "$AGENT_TOOLSDIRECTORY/Java_Temurin-Hotspot_jdk"
+      sudo apt-get clean
+      echo "=== Disk space after cleanup ==="
+      df -h /
+    displayName: Free up disk space
 
   - task: NodeTool@0
     inputs:
