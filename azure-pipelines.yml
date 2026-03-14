@@ -16,30 +16,30 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Clean broken symlinks and install root dependencies
+# 3️⃣ Clean ALL node_modules before install
 - script: |
-    echo "=== Cleaning broken symlinks ==="
-    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
-    echo "=== Installing root dependencies ==="
-    yarn install --ignore-engines --network-timeout 300000
+    echo "=== Cleaning all node_modules ==="
+    find . -name "node_modules" -type d -prune -exec rm -rf {} + 2>/dev/null || true
+    echo "=== Done cleaning ==="
+  workingDirectory: '$(Build.SourcesDirectory)'
+  displayName: Clean node_modules
+
+# 4️⃣ Install root dependencies
+- script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)'
   displayName: Install dependencies (root)
 
-# 4️⃣ Install SampleApp dependencies
-- script: |
-    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
-    yarn install --ignore-engines --network-timeout 300000
+# 5️⃣ Install SampleApp dependencies
+- script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Install dependencies (SampleApp)
 
-# 5️⃣ Install TypeScriptMessaging dependencies
-- script: |
-    find . -type l ! -exec test -e {} \; -delete 2>/dev/null || true
-    yarn install --ignore-engines --network-timeout 300000
+# 6️⃣ Install TypeScriptMessaging dependencies
+- script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
   displayName: Install dependencies (TypeScriptMessaging)
 
-# 6️⃣ Verify node_modules exist
+# 7️⃣ Verify node_modules
 - script: |
     echo "=== SampleApp node_modules/@react-native/gradle-plugin ==="
     ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
@@ -48,7 +48,7 @@ steps:
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Verify node_modules
 
-# 7️⃣ Force recreate Gradle wrapper for SampleApp
+# 8️⃣ Force recreate Gradle wrapper for SampleApp
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -62,7 +62,7 @@ steps:
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Create Gradle wrapper (SampleApp)
 
-# 8️⃣ Force recreate Gradle wrapper for TypeScriptMessaging
+# 9️⃣ Force recreate Gradle wrapper for TypeScriptMessaging
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -76,33 +76,33 @@ steps:
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Create Gradle wrapper (TypeScriptMessaging)
 
-# 9️⃣ Build SampleApp APK
+# 🔟 Build SampleApp APK
 - script: |
     chmod +x gradlew
     ./gradlew assembleRelease
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Build APK (SampleApp)
 
-# 🔟 Build TypeScriptMessaging APK
+# 1️⃣1️⃣ Build TypeScriptMessaging APK
 - script: |
     chmod +x gradlew
     ./gradlew assembleRelease
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Build APK (TypeScriptMessaging)
 
-# 1️⃣1️⃣ Verify APK exists (SampleApp)
+# 1️⃣2️⃣ Verify APK exists (SampleApp)
 - script: |
     find . -name "*.apk" 2>/dev/null || echo "No APK found"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Verify APK (SampleApp)
 
-# 1️⃣2️⃣ Verify APK exists (TypeScriptMessaging)
+# 1️⃣3️⃣ Verify APK exists (TypeScriptMessaging)
 - script: |
     find . -name "*.apk" 2>/dev/null || echo "No APK found"
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Verify APK (TypeScriptMessaging)
 
-# 1️⃣3️⃣ Publish SampleApp APK
+# 1️⃣4️⃣ Publish SampleApp APK
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: '$(Build.SourcesDirectory)/examples/SampleApp/android/app/build/outputs/apk'
@@ -110,7 +110,7 @@ steps:
     publishLocation: 'Container'
   displayName: Publish APK (SampleApp)
 
-# 1️⃣4️⃣ Publish TypeScriptMessaging APK
+# 1️⃣5️⃣ Publish TypeScriptMessaging APK
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android/app/build/outputs/apk'
