@@ -20,14 +20,33 @@ steps:
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Build Android APK
-- script: |
-    cd package/expo-package/android
-    chmod +x gradlew
-    ./gradlew assembleRelease
-  displayName: Build Android APK
+# 4️⃣ Install Expo CLI
+- script: npm install -g expo-cli
+  displayName: Install Expo CLI
 
-# 5️⃣ Publish APK artifact
+# 5️⃣ Login to Expo (Optional, needed if using private builds)
+# You can set EXPO_TOKEN in Azure DevOps pipeline variables (secure)
+# Example: export EXPO_TOKEN=$(EXPO_TOKEN)
+- script: |
+    echo $EXPO_TOKEN | expo login --token
+  displayName: Login to Expo
+  condition: ne(variables['EXPO_TOKEN'], '')
+
+# 6️⃣ Build Android APK
+- script: |
+    cd package/expo-package
+    # Build APK non-interactively
+    expo build:android -t apk --non-interactive
+  displayName: Build Android APK with Expo
+
+# 7️⃣ Download APK from Expo (Optional, if using Expo hosted build)
+# Expo stores build info in JSON; you can fetch the latest URL
+- script: |
+    cd package/expo-package
+    expo fetch:android:apk --non-interactive
+  displayName: Fetch built APK
+
+# 8️⃣ Publish APK artifact
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: 'package/expo-package/android/app/build/outputs/apk/release'
