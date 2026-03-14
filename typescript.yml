@@ -77,6 +77,16 @@ jobs:
     displayName: Install dependencies (TypeScriptMessaging)
 
   - script: |
+      echo "=== Installing missing react-native-teleport ==="
+      yarn add react-native-teleport --ignore-engines 2>/dev/null || true
+      echo "=== Checking root node_modules ==="
+      ls $(Build.SourcesDirectory)/node_modules/react-native-teleport 2>/dev/null || echo "NOT FOUND in root"
+      echo "=== Checking TypeScriptMessaging node_modules ==="
+      ls node_modules/react-native-teleport 2>/dev/null || echo "NOT FOUND in TypeScriptMessaging"
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
+    displayName: Install missing react-native-teleport
+
+  - script: |
       BASE_SRC="$(Build.SourcesDirectory)/package/native-package/android/src/main/java/com/streamchatreactnative"
       BASE_DEST="$(Build.SourcesDirectory)/examples/TypeScriptMessaging/node_modules/stream-chat-react-native/android/src/main/java/com/streamchatreactnative"
       mkdir -p "$BASE_DEST/shared"
