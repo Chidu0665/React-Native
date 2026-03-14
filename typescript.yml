@@ -88,12 +88,9 @@ jobs:
     displayName: Copy shared native sources (TypeScriptMessaging)
 
   - script: |
-      echo "=== Installing NDK 25.1.8937393 ==="
       $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;25.1.8937393"
       echo "=== Available NDKs ==="
       ls $ANDROID_SDK_ROOT/ndk/
-      echo "=== Available CMake ==="
-      ls $ANDROID_SDK_ROOT/cmake/
     displayName: Install NDK 25 (TypeScriptMessaging)
 
   - script: |
@@ -106,7 +103,7 @@ jobs:
           'ndkVersion \"25.1.8937393\"'
       )
       open('app/build.gradle', 'w').write(patched)
-      print('Patched successfully:')
+      print('Patched:')
       idx = patched.find('android {')
       print(patched[idx:idx+300])
       "
@@ -127,11 +124,20 @@ jobs:
       props += 'zipStoreBase=GRADLE_USER_HOME\n'
       props += 'zipStorePath=wrapper/dists\n'
       open('gradle/wrapper/gradle-wrapper.properties', 'w').write(props)
-      print('gradle-wrapper.properties created:')
-      print(open('gradle/wrapper/gradle-wrapper.properties').read())
       "
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
     displayName: Create Gradle wrapper (TypeScriptMessaging)
+
+  - script: |
+      chmod +x gradlew
+      ./gradlew generateCodegenArtifactsFromSchema \
+        --no-configuration-cache \
+        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
+        -PreactNativeArchitectures=arm64-v8a 2>&1 | tail -20
+      echo "=== Codegen output ==="
+      find . -path "*/codegen/jni" -type d 2>/dev/null | head -20
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Run React Native Codegen
 
   - script: |
       echo "=== Disk space before build ==="
