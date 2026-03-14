@@ -14,7 +14,7 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-- script: yarn install
+- script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
 - script: yarn lint
@@ -28,8 +28,3 @@ steps:
     chmod +x gradlew
     ./gradlew assembleRelease
   displayName: Build Android APK
-
-- task: PublishBuildArtifacts@1
-  inputs:
-    PathtoPublish: 'android/app/build/outputs/apk/release'
-    ArtifactName: 'android-apk'
