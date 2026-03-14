@@ -6,21 +6,31 @@ pool:
 
 steps:
 
+# 1️⃣ Install Node.js
 - task: NodeTool@0
   inputs:
     versionSpec: '22.x'
   displayName: Install Node.js
 
+# 2️⃣ Install Yarn
 - script: npm install -g yarn
   displayName: Install Yarn
 
+# 3️⃣ Install Dependencies
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 1️⃣ Check inside package folder
-- script: ls -R package
-  displayName: Show package folder structure
+# 4️⃣ Build Android APK
+- script: |
+    cd package/expo-package/android
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  displayName: Build Android APK
 
-# 2️⃣ Check inside examples folder
-- script: ls -R examples
-  displayName: Show examples folder structure
+# 5️⃣ Publish APK artifact
+- task: PublishBuildArtifacts@1
+  inputs:
+    PathtoPublish: 'package/expo-package/android/app/build/outputs/apk/release'
+    ArtifactName: 'android-apk'
+    publishLocation: 'Container'
+  displayName: Publish APK
