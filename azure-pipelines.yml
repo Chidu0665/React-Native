@@ -14,12 +14,20 @@ jobs:
       echo "=== Disk space before cleanup ==="
       df -h /
       sudo rm -rf /usr/share/dotnet
+      sudo rm -rf /usr/share/swift
       sudo rm -rf /usr/local/lib/android/sdk/build-tools
       sudo rm -rf /usr/local/lib/android/sdk/platforms
+      sudo rm -rf /usr/local/lib/android/sdk/system-images
+      sudo rm -rf /usr/local/lib/android/sdk/emulator
       sudo rm -rf /opt/ghc
+      sudo rm -rf /opt/hostedtoolcache/CodeQL
+      sudo rm -rf /opt/hostedtoolcache/Ruby
+      sudo rm -rf /opt/hostedtoolcache/PyPy
+      sudo rm -rf /opt/hostedtoolcache/Python
       sudo rm -rf /usr/local/share/boost
       sudo rm -rf "$AGENT_TOOLSDIRECTORY/Java_Temurin-Hotspot_jdk"
       sudo apt-get clean
+      docker system prune -af 2>/dev/null || true
       echo "=== Disk space after cleanup ==="
       df -h /
     displayName: Free up disk space
@@ -92,13 +100,17 @@ jobs:
     displayName: Create Gradle wrapper (SampleApp)
 
   - script: |
+      echo "=== Disk space before build ==="
+      df -h /
       chmod +x gradlew
       ./gradlew assembleRelease \
         --build-cache \
         --parallel \
         --daemon \
-        -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+        --no-configuration-cache \
+        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
         -Dorg.gradle.caching=true \
+        -Dorg.gradle.workers.max=2 \
         -PreactNativeArchitectures=arm64-v8a
     workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
     displayName: Build APK (SampleApp)
@@ -126,12 +138,20 @@ jobs:
       echo "=== Disk space before cleanup ==="
       df -h /
       sudo rm -rf /usr/share/dotnet
+      sudo rm -rf /usr/share/swift
       sudo rm -rf /usr/local/lib/android/sdk/build-tools
       sudo rm -rf /usr/local/lib/android/sdk/platforms
+      sudo rm -rf /usr/local/lib/android/sdk/system-images
+      sudo rm -rf /usr/local/lib/android/sdk/emulator
       sudo rm -rf /opt/ghc
+      sudo rm -rf /opt/hostedtoolcache/CodeQL
+      sudo rm -rf /opt/hostedtoolcache/Ruby
+      sudo rm -rf /opt/hostedtoolcache/PyPy
+      sudo rm -rf /opt/hostedtoolcache/Python
       sudo rm -rf /usr/local/share/boost
       sudo rm -rf "$AGENT_TOOLSDIRECTORY/Java_Temurin-Hotspot_jdk"
       sudo apt-get clean
+      docker system prune -af 2>/dev/null || true
       echo "=== Disk space after cleanup ==="
       df -h /
     displayName: Free up disk space
@@ -195,9 +215,13 @@ jobs:
   - script: |
       echo "=== Installing NDK 26.1.10909125 ==="
       $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
+      echo "=== Installing CMake 3.28.1 ==="
+      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "cmake;3.28.1"
       echo "=== Available NDKs ==="
       ls $ANDROID_SDK_ROOT/ndk/
-    displayName: Install NDK 26.1.10909125 (TypeScriptMessaging)
+      echo "=== Available CMake ==="
+      ls $ANDROID_SDK_ROOT/cmake/
+    displayName: Install NDK and CMake (TypeScriptMessaging)
 
   - script: |
       rm -f gradlew
@@ -211,15 +235,20 @@ jobs:
     displayName: Create Gradle wrapper (TypeScriptMessaging)
 
   - script: |
+      echo "=== Disk space before build ==="
+      df -h /
       chmod +x gradlew
       ./gradlew assembleRelease \
         --build-cache \
         --parallel \
         --daemon \
-        -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+        --no-configuration-cache \
+        -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=512m" \
         -Dorg.gradle.caching=true \
+        -Dorg.gradle.workers.max=2 \
         -PreactNativeArchitectures=arm64-v8a \
-        -DANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125
+        -DANDROID_NDK=$ANDROID_SDK_ROOT/ndk/26.1.10909125 \
+        -Dcmake.dir=$ANDROID_SDK_ROOT/cmake/3.28.1
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
     displayName: Build APK (TypeScriptMessaging)
     timeoutInMinutes: 90
