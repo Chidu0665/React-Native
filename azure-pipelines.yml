@@ -2,7 +2,7 @@ trigger: none
 pr: none
 
 pool:
-  vmImage: 'ubuntu-latest'
+  vmImage: 'ubuntu-latest'  # You can also use 'windows-latest' if you prefer
 
 steps:
 
@@ -16,40 +16,25 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Install Dependencies
+# 3️⃣ Install dependencies
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Install Expo CLI
-- script: npm install -g expo-cli
-  displayName: Install Expo CLI
-
-# 5️⃣ Login to Expo (if EXPO_TOKEN is provided)
+# 4️⃣ Build Android APK using Gradle
 - script: |
-    echo $EXPO_TOKEN | expo login --token
-  displayName: Login to Expo
-  condition: ne(variables['EXPO_TOKEN'], '')
+    cd package/native-package/android
+    chmod +x gradlew
+    ./gradlew assembleRelease
+  displayName: Build Android APK
 
-# 6️⃣ Build Android APK using Expo CLI
-- script: |
-    cd package/expo-package
-    expo build:android -t apk --non-interactive
-  displayName: Build Android APK with Expo
-
-# 7️⃣ Fetch the built APK locally
-- script: |
-    cd package/expo-package
-    expo fetch:android:apk --non-interactive
-  displayName: Fetch built APK
-
-# 8️⃣ Verify APK exists
-- script: ls -l package/expo-package/app-release.apk
+# 5️⃣ Verify APK exists
+- script: ls -l package/native-package/android/app/build/outputs/apk/release
   displayName: Verify APK exists
 
-# 9️⃣ Publish APK as pipeline artifact
+# 6️⃣ Publish APK artifact
 - task: PublishBuildArtifacts@1
   inputs:
-    PathtoPublish: 'package/expo-package/app-release.apk'
+    PathtoPublish: 'package/native-package/android/app/build/outputs/apk/release'
     ArtifactName: 'android-apk'
     publishLocation: 'Container'
   displayName: Publish APK
