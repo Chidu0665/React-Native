@@ -6,24 +6,21 @@ pool:
 
 steps:
 
-# 1️⃣ Install Node.js
 - task: NodeTool@0
   inputs:
     versionSpec: '22.x'
   displayName: Install Node.js
 
-# 2️⃣ Install Yarn
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Install Dependencies
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Show root folders
-- script: ls
-  displayName: Show root folders
+# 1️⃣ Check inside package folder
+- script: ls -R package
+  displayName: Show package folder structure
 
-# 5️⃣ Show full repository structure recursively
-- script: ls -R
-  displayName: Show full repository structure
+# 2️⃣ Check inside examples folder
+- script: ls -R examples
+  displayName: Show examples folder structure
