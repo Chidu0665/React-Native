@@ -16,43 +16,72 @@ steps:
 - script: npm install -g yarn
   displayName: Install Yarn
 
-# 3️⃣ Install root dependencies ignoring workspace errors
+# 3️⃣ Cache root node_modules
+- task: Cache@2
+  inputs:
+    key: 'yarn | "$(Agent.OS)" | yarn.lock'
+    restoreKeys: 'yarn | "$(Agent.OS)"'
+    path: '$(Build.SourcesDirectory)/node_modules'
+  displayName: Cache root node_modules
+
+# 4️⃣ Cache SampleApp node_modules
+- task: Cache@2
+  inputs:
+    key: 'yarn-sampleapp | "$(Agent.OS)" | examples/SampleApp/yarn.lock'
+    restoreKeys: 'yarn-sampleapp | "$(Agent.OS)"'
+    path: '$(Build.SourcesDirectory)/examples/SampleApp/node_modules'
+  displayName: Cache SampleApp node_modules
+
+# 5️⃣ Cache TypeScriptMessaging node_modules
+- task: Cache@2
+  inputs:
+    key: 'yarn-tsm | "$(Agent.OS)" | examples/TypeScriptMessaging/yarn.lock'
+    restoreKeys: 'yarn-tsm | "$(Agent.OS)"'
+    path: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/node_modules'
+  displayName: Cache TypeScriptMessaging node_modules
+
+# 6️⃣ Cache Gradle dependencies
+- task: Cache@2
+  inputs:
+    key: 'gradle | "$(Agent.OS)" | examples/SampleApp/android/app/build.gradle'
+    restoreKeys: 'gradle | "$(Agent.OS)"'
+    path: '$(HOME)/.gradle'
+  displayName: Cache Gradle
+
+# 7️⃣ Cache Android SDK
+- task: Cache@2
+  inputs:
+    key: 'android | "$(Agent.OS)"'
+    restoreKeys: 'android | "$(Agent.OS)"'
+    path: '$(HOME)/.android'
+  displayName: Cache Android SDK
+
+# 8️⃣ Install root dependencies
 - script: |
     yarn install --ignore-engines --network-timeout 300000 || true
-    echo "Root install done (errors ignored)"
+    echo "Root install done"
   workingDirectory: '$(Build.SourcesDirectory)'
   displayName: Install dependencies (root)
 
-# 4️⃣ Fix broken mime symlink
+# 9️⃣ Fix broken mime symlink
 - script: |
     mkdir -p package/native-package/node_modules
     rm -f package/native-package/node_modules/mime
     cp -r node_modules/mime package/native-package/node_modules/mime 2>/dev/null || true
-    echo "=== mime status ==="
-    ls package/native-package/node_modules/mime 2>/dev/null || echo "mime still missing"
   workingDirectory: '$(Build.SourcesDirectory)'
   displayName: Fix mime symlink
 
-# 5️⃣ Install SampleApp dependencies
+# 🔟 Install SampleApp dependencies
 - script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
   displayName: Install dependencies (SampleApp)
 
-# 6️⃣ Install TypeScriptMessaging dependencies
+# 1️⃣1️⃣ Install TypeScriptMessaging dependencies
 - script: yarn install --ignore-engines --network-timeout 300000
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging'
   displayName: Install dependencies (TypeScriptMessaging)
 
-# 7️⃣ Verify node_modules
-- script: |
-    echo "=== SampleApp @react-native/gradle-plugin ==="
-    ls node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in SampleApp"
-    echo "=== Root @react-native/gradle-plugin ==="
-    ls $(Build.SourcesDirectory)/node_modules/@react-native/gradle-plugin 2>/dev/null || echo "NOT FOUND in root"
-  workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp'
-  displayName: Verify node_modules
-
-# 8️⃣ Force recreate Gradle wrapper for SampleApp (8.11.1)
+# 1️⃣2️⃣ Force recreate Gradle wrapper for SampleApp (8.11.1)
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -61,12 +90,10 @@ steps:
     chmod +x gradlew
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
     printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-    echo "Wrapper created with Gradle 8.11.1"
-    cat gradle/wrapper/gradle-wrapper.properties
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Create Gradle wrapper (SampleApp)
 
-# 9️⃣ Force recreate Gradle wrapper for TypeScriptMessaging (8.11.1)
+# 1️⃣3️⃣ Force recreate Gradle wrapper for TypeScriptMessaging (8.11.1)
 - script: |
     rm -f gradlew
     rm -rf gradle/wrapper
@@ -75,38 +102,46 @@ steps:
     chmod +x gradlew
     curl -fsSL https://raw.githubusercontent.com/gradle/gradle/v8.6.0/gradle/wrapper/gradle-wrapper.jar -o gradle/wrapper/gradle-wrapper.jar
     printf 'distributionBase=GRADLE_USER_HOME\ndistributionPath=wrapper/dists\ndistributionUrl=https\\://services.gradle.org/distributions/gradle-8.11.1-bin.zip\nzipStoreBase=GRADLE_USER_HOME\nzipStorePath=wrapper/dists\n' > gradle/wrapper/gradle-wrapper.properties
-    echo "Wrapper created with Gradle 8.11.1"
-    cat gradle/wrapper/gradle-wrapper.properties
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Create Gradle wrapper (TypeScriptMessaging)
 
-# 🔟 Build SampleApp APK
+# 1️⃣4️⃣ Build SampleApp APK
 - script: |
     chmod +x gradlew
-    ./gradlew assembleRelease
+    ./gradlew assembleRelease \
+      --build-cache \
+      --parallel \
+      --daemon \
+      -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+      -Dorg.gradle.caching=true \
+      -PreactNativeArchitectures=arm64-v8a
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Build APK (SampleApp)
 
-# 1️⃣1️⃣ Build TypeScriptMessaging APK
+# 1️⃣5️⃣ Build TypeScriptMessaging APK
 - script: |
     chmod +x gradlew
-    ./gradlew assembleRelease
+    ./gradlew assembleRelease \
+      --build-cache \
+      --parallel \
+      --daemon \
+      -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g" \
+      -Dorg.gradle.caching=true \
+      -PreactNativeArchitectures=arm64-v8a
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Build APK (TypeScriptMessaging)
 
-# 1️⃣2️⃣ Verify APK exists (SampleApp)
-- script: |
-    find . -name "*.apk" 2>/dev/null || echo "No APK found"
+# 1️⃣6️⃣ Verify APK exists (SampleApp)
+- script: find . -name "*.apk" 2>/dev/null || echo "No APK found"
   workingDirectory: '$(Build.SourcesDirectory)/examples/SampleApp/android'
   displayName: Verify APK (SampleApp)
 
-# 1️⃣3️⃣ Verify APK exists (TypeScriptMessaging)
-- script: |
-    find . -name "*.apk" 2>/dev/null || echo "No APK found"
+# 1️⃣7️⃣ Verify APK exists (TypeScriptMessaging)
+- script: find . -name "*.apk" 2>/dev/null || echo "No APK found"
   workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
   displayName: Verify APK (TypeScriptMessaging)
 
-# 1️⃣4️⃣ Publish SampleApp APK
+# 1️⃣8️⃣ Publish SampleApp APK
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: '$(Build.SourcesDirectory)/examples/SampleApp/android/app/build/outputs/apk'
@@ -114,7 +149,7 @@ steps:
     publishLocation: 'Container'
   displayName: Publish APK (SampleApp)
 
-# 1️⃣5️⃣ Publish TypeScriptMessaging APK
+# 1️⃣9️⃣ Publish TypeScriptMessaging APK
 - task: PublishBuildArtifacts@1
   inputs:
     PathtoPublish: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android/app/build/outputs/apk'
