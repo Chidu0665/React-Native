@@ -2,7 +2,7 @@ trigger: none
 pr: none
 
 pool:
-  vmImage: 'ubuntu-latest'  # You can also use 'windows-latest' if you prefer
+  vmImage: 'ubuntu-latest'
 
 steps:
 
@@ -20,21 +20,33 @@ steps:
 - script: yarn install --frozen-lockfile
   displayName: Install dependencies
 
-# 4️⃣ Build Android APK using Gradle
+# 4️⃣ Ensure gradlew exists (generate if missing)
 - script: |
-    cd package/native-package/android
+    if [ ! -f "gradlew" ]; then
+      echo "gradlew not found, generating wrapper..."
+      gradle wrapper
+    else
+      echo "gradlew found."
+    fi
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
+  displayName: Ensure Gradle wrapper exists
+
+# 5️⃣ Build Android APK using Gradle
+- script: |
     chmod +x gradlew
     ./gradlew assembleRelease
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Build Android APK
 
-# 5️⃣ Verify APK exists
-- script: ls -l package/native-package/android/app/build/outputs/apk/release
+# 6️⃣ Verify APK exists
+- script: ls -l app/build/outputs/apk/release
+  workingDirectory: '$(Build.SourcesDirectory)/package/native-package/android'
   displayName: Verify APK exists
 
-# 6️⃣ Publish APK artifact
+# 7️⃣ Publish APK artifact
 - task: PublishBuildArtifacts@1
   inputs:
-    PathtoPublish: 'package/native-package/android/app/build/outputs/apk/release'
+    PathtoPublish: '$(Build.SourcesDirectory)/package/native-package/android/app/build/outputs/apk/release'
     ArtifactName: 'android-apk'
     publishLocation: 'Container'
   displayName: Publish APK
