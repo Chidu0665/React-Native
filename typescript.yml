@@ -148,6 +148,24 @@ jobs:
     displayName: Patch NDK version in app/build.gradle
 
   - script: |
+      python3 -c "
+      content = open('app/src/main/AndroidManifest.xml').read()
+      patched = content.replace(
+          'xmlns:android=\"http://schemas.android.com/apk/res/android\"',
+          'xmlns:android=\"http://schemas.android.com/apk/res/android\"\n    xmlns:tools=\"http://schemas.android.com/tools\"'
+      )
+      patched = patched.replace(
+          'android:allowBackup=\"false\"',
+          'android:allowBackup=\"false\"\n        tools:replace=\"android:allowBackup\"'
+      )
+      open('app/src/main/AndroidManifest.xml', 'w').write(patched)
+      print('Patched AndroidManifest.xml:')
+      print(patched[:600])
+      "
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Fix AndroidManifest merge conflict
+
+  - script: |
       rm -f gradlew
       rm -rf gradle/wrapper
       mkdir -p gradle/wrapper
