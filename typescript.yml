@@ -125,11 +125,19 @@ jobs:
       $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "cmake;3.28.1"
       echo "=== Available NDKs ==="
       ls $ANDROID_SDK_ROOT/ndk/
-      echo "=== Available CMake ==="
+      echo "=== Available CMake versions ==="
       ls $ANDROID_SDK_ROOT/cmake/
+      echo "=== CMake 3.28.1 contents ==="
+      ls $ANDROID_SDK_ROOT/cmake/3.28.1/ 2>/dev/null || echo "3.28.1 folder not found"
+      echo "=== CMake binary check ==="
+      find $ANDROID_SDK_ROOT/cmake -name "cmake" -type f 2>/dev/null
+      echo "=== CMake version output ==="
+      find $ANDROID_SDK_ROOT/cmake -name "cmake" -type f -exec {} --version \; 2>/dev/null
       echo "=== Writing local.properties ==="
+      CMAKE_PATH=$(find $ANDROID_SDK_ROOT/cmake -name "cmake" -type f 2>/dev/null | head -1 | xargs dirname | xargs dirname)
+      echo "Detected cmake path: $CMAKE_PATH"
       echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-      echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/3.28.1" >> local.properties
+      echo "cmake.dir=$CMAKE_PATH" >> local.properties
       cat local.properties
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
     displayName: Install NDK 26 and CMake 3.28.1
