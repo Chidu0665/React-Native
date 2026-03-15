@@ -121,20 +121,14 @@ jobs:
   - script: |
       echo "=== Installing NDK 26.1.10909125 ==="
       $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
-      echo "=== Installing CMake 3.28.1 ==="
-      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "cmake;3.28.1"
-      echo "=== Available CMake versions ==="
-      ls $ANDROID_SDK_ROOT/cmake/
-      echo "=== CMake 3.28.1 bin contents ==="
-      ls $ANDROID_SDK_ROOT/cmake/3.28.1/bin/ 2>/dev/null || echo "bin folder not found"
-      echo "=== CMake version test ==="
-      $ANDROID_SDK_ROOT/cmake/3.28.1/bin/cmake --version 2>/dev/null || echo "cmake binary not working"
+      echo "=== CMake 3.31.5 version test ==="
+      $ANDROID_SDK_ROOT/cmake/3.31.5/bin/cmake --version
       echo "=== Writing local.properties ==="
       echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
-      echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/3.28.1" >> local.properties
+      echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/3.31.5" >> local.properties
       cat local.properties
     workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
-    displayName: Install NDK 26 and CMake 3.28.1
+    displayName: Install NDK 26 and configure CMake 3.31.5
 
   - script: |
       python3 -c "
