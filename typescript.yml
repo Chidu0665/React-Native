@@ -119,10 +119,20 @@ jobs:
     displayName: Copy shared native sources (TypeScriptMessaging)
 
   - script: |
-      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;25.1.8937393"
+      echo "=== Installing NDK 26.1.10909125 ==="
+      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "ndk;26.1.10909125"
+      echo "=== Installing CMake 3.28.1 ==="
+      $ANDROID_SDK_ROOT/cmdline-tools/latest/bin/sdkmanager --install "cmake;3.28.1"
       echo "=== Available NDKs ==="
       ls $ANDROID_SDK_ROOT/ndk/
-    displayName: Install NDK 25 (TypeScriptMessaging)
+      echo "=== Available CMake ==="
+      ls $ANDROID_SDK_ROOT/cmake/
+      echo "=== Writing local.properties ==="
+      echo "sdk.dir=$ANDROID_SDK_ROOT" > local.properties
+      echo "cmake.dir=$ANDROID_SDK_ROOT/cmake/3.28.1" >> local.properties
+      cat local.properties
+    workingDirectory: '$(Build.SourcesDirectory)/examples/TypeScriptMessaging/android'
+    displayName: Install NDK 26 and CMake 3.28.1
 
   - script: |
       python3 -c "
@@ -131,7 +141,7 @@ jobs:
       content = re.sub(r'\s*externalNativeBuild \{\s*cmake \{\s*version [^\}]*\}\s*\}', '', content)
       patched = content.replace(
           'ndkVersion rootProject.ext.ndkVersion',
-          'ndkVersion \"25.1.8937393\"'
+          'ndkVersion \"26.1.10909125\"'
       )
       open('app/build.gradle', 'w').write(patched)
       print('Patched:')
